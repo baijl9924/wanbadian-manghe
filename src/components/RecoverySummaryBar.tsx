@@ -57,17 +57,19 @@ export function RecoverySummaryBar({
   );
 
   const bookedPercent =
-    plan.totalBags > 0 ? Math.round((lockedCount / plan.totalBags) * 100) : 0;
+    plan.totalBags > 0 ? Math.min(100, Math.round((lockedCount / plan.totalBags) * 100)) : 0;
   const verifiedPercent =
-    plan.totalBags > 0 ? Math.round((verifiedVouchers.length / plan.totalBags) * 100) : 0;
+    plan.totalBags > 0
+      ? Math.min(100, Math.round((verifiedVouchers.length / plan.totalBags) * 100))
+      : 0;
 
   const pureProfitBags = Math.max(0, plan.totalBags - plan.breakevenBags);
 
   return (
-    <div className="rounded-3xl bg-gradient-to-br from-[#291D14] to-[#3B2A1D] p-4 text-[#FFFBF2] shadow-md border border-[#5A4230]">
+    <div className="rounded-3xl bg-gradient-to-br from-[#291D14] to-[#3B2A1D] p-4 text-[#FFFBF2] shadow-[var(--shadow-elevated)] border border-[#5A4230]">
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="inline-flex items-center gap-1 rounded-full bg-[#EA580C] px-2.5 py-0.5 text-[10.5px] font-bold text-white">
-          <TrendingUp className="h-3 w-3" />
+          <TrendingUp className="h-3 w-3" aria-hidden="true" />
           今晚清仓回血方案包
         </span>
         <span className="text-[11px] text-[#E7D3BC]">
@@ -81,7 +83,7 @@ export function RecoverySummaryBar({
           <div className="text-[11px] text-[#E7D3BC]">预计总回血营收</div>
           <div className="mt-0.5 flex items-baseline gap-1">
             <span className="text-lg font-bold text-[#FB923C]">¥</span>
-            <span className="text-[32px] font-extrabold leading-none tracking-tight tabular-nums text-[#FFFBF2]">
+            <span className="text-[32px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-[#FFFBF2]">
               {plan.totalRevenue.toFixed(1).replace(/\.0$/, '')}
             </span>
           </div>
@@ -89,7 +91,7 @@ export function RecoverySummaryBar({
 
         <div className="text-right">
           <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-1.5">
-            <PackageCheck className="h-4 w-4 text-[#FB923C]" />
+            <PackageCheck className="h-4 w-4 text-[#FB923C]" aria-hidden="true" />
             <div className="text-left">
               <div className="text-[10px] text-[#E7D3BC] leading-none">可配盲盒总袋数</div>
               <div className="mt-0.5 text-[15px] font-extrabold leading-none text-white tabular-nums">
@@ -119,7 +121,7 @@ export function RecoverySummaryBar({
 
         {plan.coversAllInventoryCost && plan.breakevenBags > 0 && (
           <div className="flex items-center gap-1.5 text-[11px] text-[#F5C69A] pt-1 border-t border-white/10">
-            <Coins className="h-3.5 w-3.5 text-[#FB923C] shrink-0" />
+            <Coins className="h-3.5 w-3.5 text-[#FB923C] shrink-0" aria-hidden="true" />
             <span>
               {pureProfitBags > 0 ? (
                 <>
@@ -138,7 +140,7 @@ export function RecoverySummaryBar({
         )}
       </div>
 
-      {/* Live Merchant Verification Progress bar */}
+      {/* Live Merchant Verification Progress bar (GPU scaleX transform) */}
       {lockedCount > 0 && (
         <div
           key={highlightTick}
@@ -146,7 +148,7 @@ export function RecoverySummaryBar({
         >
           <div className="flex items-center justify-between gap-2 text-[#DBEAFE] mb-1.5">
             <span className="inline-flex items-center gap-1 font-bold">
-              <TicketCheck className="h-3.5 w-3.5 text-[#60A5FA]" />
+              <TicketCheck className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
               今晚实时核销回血
             </span>
             <span className="tabular-nums font-extrabold text-[#4ADE80] text-[13px]">
@@ -156,12 +158,12 @@ export function RecoverySummaryBar({
 
           <div className="h-2 w-full overflow-hidden rounded-full bg-white/15 relative">
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-[#93C5FD] transition-all duration-300"
-              style={{ width: `${bookedPercent}%` }}
+              className="progress-fill absolute inset-0 rounded-full bg-[#93C5FD]"
+              style={{ transform: `scaleX(${bookedPercent / 100})` }}
             />
             <div
-              className="absolute inset-y-0 left-0 rounded-full bg-[#4ADE80] transition-all duration-300"
-              style={{ width: `${verifiedPercent}%` }}
+              className="progress-fill absolute inset-0 rounded-full bg-[#4ADE80]"
+              style={{ transform: `scaleX(${verifiedPercent / 100})` }}
             />
           </div>
 
@@ -176,7 +178,7 @@ export function RecoverySummaryBar({
       <div className="mt-2.5 rounded-2xl bg-[#16A34A]/20 border border-[#16A34A]/45 px-3 py-2">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-white">
-            <Leaf className="h-3.5 w-3.5" />
+            <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
           <div className="text-[11.5px] font-semibold text-[#BBF7D0] leading-snug">
             预计拯救约 {plan.savedFoodKg}kg 美食 · 减碳 ~{plan.carbonReducedKg}kg · 蚂蚁森林能量约 +
@@ -187,21 +189,27 @@ export function RecoverySummaryBar({
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <button
             type="button"
+            aria-expanded={showMethod}
             onClick={() => setShowMethod((v) => !v)}
-            className="inline-flex items-center gap-1 text-[10.5px] text-[#86EFAC] hover:underline"
+            className="btn-press inline-flex items-center gap-1 text-[10.5px] text-[#86EFAC] hover:underline"
           >
-            <Info className="h-3 w-3" />
+            <Info className="h-3 w-3" aria-hidden="true" />
             <span>算法与减碳口径</span>
-            {showMethod ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            {showMethod ? (
+              <ChevronUp className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3 w-3" aria-hidden="true" />
+            )}
           </button>
 
           {(remainingBags > 0 || secondWaveActive) && (
             <button
               type="button"
+              aria-expanded={showSecondWave}
               onClick={() => setShowSecondWave((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-full bg-[#EA580C]/25 border border-[#FB923C]/50 px-2.5 py-0.5 text-[10.5px] font-bold text-[#FDBA74] hover:bg-[#EA580C]/40 transition"
+              className="btn-press inline-flex items-center gap-1 rounded-full bg-[#EA580C]/25 border border-[#FB923C]/50 px-2.5 py-0.5 text-[10.5px] font-bold text-[#FDBA74] hover:bg-[#EA580C]/40"
             >
-              <Clock className="h-3 w-3" />
+              <Clock className="h-3 w-3" aria-hidden="true" />
               <span>
                 {showSecondWave
                   ? '收起 20:45 二轮清仓'
@@ -214,7 +222,7 @@ export function RecoverySummaryBar({
         </div>
 
         {showMethod && (
-          <div className="mt-2 rounded-xl bg-[#1E140E]/75 p-2.5 text-[10.5px] leading-relaxed text-[#E7D7C1] space-y-1">
+          <div className="mt-2 rounded-xl bg-[#1E140E]/75 p-2.5 text-[10.5px] leading-relaxed text-[#E7D7C1] space-y-1 animate-fade-up">
             <p>
               • <strong>单袋硬保本口径</strong>：按组内「最贵那一袋」的真实成本校验策略底线，确保任意随机组合均不亏损（不含门店包材约 ¥0.5/袋）。
             </p>
@@ -231,7 +239,7 @@ export function RecoverySummaryBar({
               <span className="text-[12px] font-extrabold text-[#EA580C]">
                 ⏱️ {secondWave.triggeredAt} · 剩余 {secondWave.remainingBags} 袋追降方案
               </span>
-              <span className="text-[11px] font-bold text-[#16A34A] tabular-nums">
+              <span className="text-[11px] font-bold text-[#15803D] tabular-nums">
                 补回血 ¥{secondWave.newRemainingRevenue}
               </span>
             </div>
@@ -245,14 +253,14 @@ export function RecoverySummaryBar({
                     key={wt.tierId}
                     className="flex items-center justify-between rounded-xl bg-white border border-[#EFE2CE] px-2.5 py-1.5 text-[11px]"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <span className="font-bold">{wt.title}</span>
-                      <span className="text-[#8C735F] ml-1.5">余{wt.remaining}袋</span>
+                      <span className="text-[#755E4C] ml-1.5">余{wt.remaining}袋</span>
                     </div>
-                    <div className="text-right tabular-nums">
+                    <div className="text-right tabular-nums shrink-0">
                       {wt.canDiscount ? (
                         <>
-                          <span className="line-through text-[#9C8470] mr-1">¥{wt.oldPrice}</span>
+                          <span className="line-through text-[#755E4C] mr-1">¥{wt.oldPrice}</span>
                           <span className="font-extrabold text-[#EA580C]">¥{wt.newPrice}</span>
                         </>
                       ) : (
@@ -262,7 +270,7 @@ export function RecoverySummaryBar({
                       )}
                       <span
                         className={`ml-1.5 text-[10px] ${
-                          wt.worstProfitAfterPkg >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]'
+                          wt.worstProfitAfterPkg >= 0 ? 'text-[#15803D]' : 'text-[#DC2626]'
                         }`}
                       >
                         (扣包材{profitSign}¥{absProfit})
@@ -281,7 +289,7 @@ export function RecoverySummaryBar({
                     ? onDeactivateSecondWave()
                     : onActivateSecondWave(secondWave)
                 }
-                className={`flex-1 flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
+                className={`btn-press flex-1 flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold ${
                   secondWaveActive
                     ? 'bg-[#291D14] text-white'
                     : 'bg-[#16A34A] text-white hover:bg-[#15803D]'
@@ -294,9 +302,9 @@ export function RecoverySummaryBar({
               <button
                 type="button"
                 onClick={() => onCopySecondWave(secondWave.urgentCopy)}
-                className="flex-1 flex items-center justify-center gap-1 rounded-xl bg-[#EA580C] py-2 text-[11px] font-bold text-white hover:bg-[#D94E08] active:scale-[0.99] transition"
+                className="btn-press flex-1 flex items-center justify-center gap-1 rounded-xl bg-[#EA580C] py-2 text-[11px] font-bold text-white hover:bg-[#D94E08]"
               >
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>复制催单文案</span>
               </button>
             </div>

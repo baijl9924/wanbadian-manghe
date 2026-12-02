@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, NotebookPen, Sparkles } from 'lucide-react';
 import { BlindBoxCards } from './components/BlindBoxCards';
 import { CopywritingPanel } from './components/CopywritingPanel';
@@ -8,17 +8,18 @@ import { HeaderBanner } from './components/HeaderBanner';
 import { InventoryEditor } from './components/InventoryEditor';
 import { PresetSelector } from './components/PresetSelector';
 import { RecoverySummaryBar } from './components/RecoverySummaryBar';
-import { SettingsDrawer } from './components/SettingsDrawer';
 import { ThinkingStepper } from './components/ThinkingStepper';
 import { Toast } from './components/Toast';
 import { DEFAULT_CONSTRAINTS, SHOP_PRESETS, STRATEGIES } from './data/presets';
 import {
   clearAiConfig,
+  detectServerAiProxy,
   enhancePlanWithAI,
   getDefaultAiConfig,
   isAiConfigured,
   recognizeShelfImage,
   saveAiConfig,
+  ServerProxyInfo,
 } from './engine/aiService';
 import {
   applySecondWaveToPlan,
@@ -37,7 +38,12 @@ import {
   ShopPreset,
   StrategyId,
 } from './types';
+import { copyToClipboard } from './utils/clipboard';
 import { decodeSharePlan } from './utils/shareCodec';
+
+const LazySettingsDrawer = lazy(() =>
+  import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsDrawer }))
+);
 
 function cloneItems(items: LeftoverItem[]): LeftoverItem[] {
   return items.map((item) => ({ ...item }));
@@ -108,6 +114,7 @@ export default function App() {
   const initialPreset = SHOP_PRESETS[0];
 
   const [aiConfig, setAiConfig] = useState<AiConfig>(() => getDefaultAiConfig());
+  const [serverProxy, setServerProxy] = useState<ServerProxyInfo | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [activePresetId, setActivePresetId] = useState<string | null>(initialPreset.id);
@@ -164,12 +171,42 @@ export default function App() {
   const voucherSeqRef = useRef(0);
   const sharedSeqRef = useRef(0);
 
-  const aiReady = isAiConfigured(aiConfig);
+  const hasManualKey = isAiConfigured(aiConfig);
+  const useServerProxy = Boolean(serverProxy?.configured && !hasManualKey);
+  const aiReady = hasManualKey || useServerProxy;
+
+  useEffect(() => {
+    void detectServerAiProxy().then((info) => {
+      if (info) setServerProxy(info);
+    });
+  }, []);
 
   const effectivePlan = useMemo(() => {
     if (!activeSecondWave) return plan;
     return applySecondWaveToPlan(plan, stockMap, activeSecondWave, vouchers);
   }, [plan, stockMap, activeSecondWave, vouchers]);
+
+  const { verifiedCount, verifiedRevenue, remainingTotal, hasValidItems } = useMemo(() => {
+    let vCount = 0;
+    let vRev = 0;
+    for (const v of vouchers) {
+      if (v.verified) {
+        vCount += 1;
+        vRev += v.price;
+      }
+    }
+    let rem = 0;
+    for (const val of Object.values(stockMap)) {
+      rem += val;
+    }
+    const valid = items.some((i) => i.name.trim() !== '' && i.qty > 0 && i.originalPrice > 0);
+    return {
+      verifiedCount: vCount,
+      verifiedRevenue: Math.round(vRev * 10) / 10,
+      remainingTotal: rem,
+      hasValidItems: valid,
+    };
+  }, [vouchers, stockMap, items]);
 
   const showToast = (
     message: string,
@@ -314,7 +351,7 @@ export default function App() {
     });
 
     const aiPromise: Promise<{ plan: ClearancePlan; fallbackReason?: string }> = aiReady
-      ? enhancePlanWithAI(localResult, targetItems, aiConfig)
+      ? enhancePlanWithAI(localResult, targetItems, aiConfig, useServerProxy)
       : Promise.resolve({ plan: localResult });
 
     const [aiOutcome] = await Promise.all([aiPromise, delayPromise]);
@@ -466,7 +503,6 @@ export default function App() {
     const nextStrategy = parsed.strategy || strategy;
     const nextClosingTime = parsed.closingTime || closingTime;
 
-    // Reset prior price cap when parsing a brand new item batch unless explicitly stated
     const nextConstraints: AgentConstraints = {
       prioritizePerishable: parsed.constraints.prioritizePerishable ?? constraints.prioritizePerishable,
       strictNoRepeat: parsed.constraints.strictNoRepeat ?? constraints.strictNoRepeat,
@@ -549,7 +585,7 @@ export default function App() {
       if (aiReady) {
         setIsRecognizingImage(true);
         try {
-          const recognized = await recognizeShelfImage(dataUrl, aiConfig);
+          const recognized = await recognizeShelfImage(dataUrl, aiConfig, useServerProxy);
           setActivePresetId(null);
           setItems(recognized);
           applyLocalInstant(
@@ -740,26 +776,11 @@ export default function App() {
   };
 
   const handleCopyText = async (text: string, toastLabel: string) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        throw new Error('fallback');
-      }
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.left = '-9999px';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
+    await copyToClipboard(text);
     showToast(toastLabel);
   };
 
-  // Dedicated standalone C-end view when opened via QR #share= URL (zero merchant workbench leakage!)
+  // Dedicated standalone C-end view when opened via QR #share= URL
   if (sharedPlan) {
     return (
       <>
@@ -836,25 +857,25 @@ export default function App() {
     );
   }
 
-  const verifiedVouchers = vouchers.filter((v) => v.verified);
-  const verifiedRevenue =
-    Math.round(verifiedVouchers.reduce((sum, v) => sum + v.price, 0) * 10) / 10;
-  const remainingTotal = Object.values(stockMap).reduce((a, b) => a + b, 0);
   const netSign = effectivePlan.netOverAllCost >= 0 ? '+¥' : '-¥';
   const netAbs = Math.abs(effectivePlan.netOverAllCost);
-  const hasValidItems = items.some(
-    (i) => i.name.trim() !== '' && i.qty > 0 && i.originalPrice > 0
-  );
 
   return (
     <div className="min-h-screen w-full flex justify-center bg-[#F4EBDD]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#291D14] focus:px-3 focus:py-1.5 focus:text-xs focus:font-bold focus:text-white"
+      >
+        跳至主内容
+      </a>
+
       <div className="w-full max-w-[430px] min-h-screen bg-[#FFFBF2] shadow-2xl border-x border-[#E8D8C3] flex flex-col">
         <HeaderBanner
           aiConfigured={aiReady}
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        <main className="flex-1 pb-4">
+        <main id="main-content" className="flex-1 pb-4">
           <PresetSelector
             presets={SHOP_PRESETS}
             activePresetId={activePresetId}
@@ -931,7 +952,7 @@ export default function App() {
                     { animateMs: 0, shouldScroll: false }
                   )
                 }
-                className="w-full rounded-2xl border border-[#EA580C]/45 bg-[#FFF3E4] px-3 py-2 text-xs font-bold text-[#C2410C] hover:bg-[#FFE8CC] transition"
+                className="btn-press w-full rounded-2xl border border-[#EA580C]/45 bg-[#FFF3E4] px-3 py-2 text-xs font-bold text-[#C2410C] hover:bg-[#FFE8CC]"
               >
                 ⚠️ 剩货清单或店名已改动，点击立即重算下方盲盒方案
               </button>
@@ -939,7 +960,7 @@ export default function App() {
           )}
 
           {!isGenerating && effectivePlan.tiers.length > 0 && (
-            <div ref={resultsRef} className="px-4 pt-4 space-y-4 animate-fade-up">
+            <div ref={resultsRef} className="scroll-mt-3 px-4 pt-4 space-y-4 animate-fade-up">
               <RecoverySummaryBar
                 plan={effectivePlan}
                 basePlan={plan}
@@ -977,13 +998,13 @@ export default function App() {
               />
 
               <section className="space-y-3">
-                <div className="rounded-3xl border border-[#EA580C]/35 bg-gradient-to-r from-[#FFF3E4] to-[#FFFBF2] p-4 shadow-sm">
+                <div className="rounded-3xl border border-[#EA580C]/35 bg-gradient-to-r from-[#FFF3E4] to-[#FFFBF2] p-4 shadow-[var(--shadow-card)]">
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EA580C]/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#EA580C]">
-                      <Sparkles className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EA580C]/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#C2410C]">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
                       支付宝阿宝抢鲜卡 · 双端核销闭环
                     </span>
-                    <span className="text-[11px] font-semibold text-[#7A6452]">
+                    <span className="text-[11px] font-semibold text-[#755E4C] tabular-nums">
                       余 {remainingTotal} 袋可约
                     </span>
                   </div>
@@ -993,9 +1014,9 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenPreview}
-                    className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#291D14] px-4 py-3 text-[13.5px] font-bold text-[#FFFBF2] shadow-md hover:bg-[#3A291C] active:scale-[0.99] transition"
+                    className="btn-press w-full flex items-center justify-center gap-2 rounded-2xl bg-[#291D14] px-4 py-3 text-[13.5px] font-bold text-[#FFFBF2] shadow-md hover:bg-[#3A291C]"
                   >
-                    <Eye className="h-4 w-4 text-[#FB923C]" />
+                    <Eye className="h-4 w-4 text-[#FB923C]" aria-hidden="true" />
                     <span>👀 预览发给邻居的盲盒卡片</span>
                   </button>
                 </div>
@@ -1003,7 +1024,7 @@ export default function App() {
                 {effectivePlan.tomorrowTip && (
                   <div className="rounded-2xl border border-[#EFE2CE] bg-white px-3.5 py-3 flex items-start gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#F7ECD8] text-[#EA580C] mt-0.5">
-                      <NotebookPen className="h-3.5 w-3.5" />
+                      <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                     <div className="text-[11.5px] leading-relaxed text-[#5C4738]">
                       <span className="font-bold text-[#291D14]">明日少剩备货小复盘：</span>
@@ -1019,18 +1040,18 @@ export default function App() {
         <FoodSafetyFooter />
 
         {effectivePlan.tiers.length > 0 && (
-          <div className="sticky bottom-0 z-30 border-t border-[#E6D5BE] bg-[#FFFBF2]/95 backdrop-blur-sm px-4 py-2.5 flex items-center justify-between gap-2.5 shadow-lg">
+          <div className="sticky bottom-0 z-30 border-t border-[#E6D5BE] bg-[#FFFBF2]/95 backdrop-blur-sm px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-2.5 shadow-lg">
             <button
               type="button"
               onClick={() =>
                 resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="text-left min-w-0 flex-1"
+              className="btn-press text-left min-w-0 flex-1"
             >
-              {verifiedVouchers.length > 0 ? (
+              {verifiedCount > 0 ? (
                 <>
-                  <div className="text-[10.5px] font-bold text-[#16A34A] truncate">
-                    ✅ 已核销 {verifiedVouchers.length}/{effectivePlan.totalBags} 袋
+                  <div className="text-[10.5px] font-bold text-[#15803D] truncate tabular-nums">
+                    ✅ 已核销 {verifiedCount}/{effectivePlan.totalBags} 袋
                   </div>
                   <div className="text-[13px] font-extrabold text-[#291D14] tabular-nums truncate">
                     实收回血 ¥{verifiedRevenue}
@@ -1038,7 +1059,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <div className="text-[10.5px] text-[#7A6452] truncate">
+                  <div className="text-[10.5px] text-[#755E4C] truncate tabular-nums">
                     {activeSecondWave ? '20:45二轮生效 · ' : ''}预计回血（余 {remainingTotal} 袋）
                   </div>
                   <div className="text-[13px] font-extrabold text-[#EA580C] tabular-nums truncate">
@@ -1066,18 +1087,18 @@ export default function App() {
                     { animateMs: 0, shouldScroll: true }
                   )
                 }
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-[#EA580C] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#D94E08] disabled:opacity-45 disabled:cursor-not-allowed active:scale-95 transition"
+                className="btn-press shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-[#EA580C] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#D94E08] disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{hasValidItems ? '立即重算方案' : '请先添货'}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleOpenPreview}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-[#291D14] px-3.5 py-2.5 text-xs font-bold text-[#FFFBF2] shadow-sm hover:bg-[#3A291C] active:scale-95 transition"
+                className="btn-press shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-[#291D14] px-3.5 py-2.5 text-xs font-bold text-[#FFFBF2] shadow-sm hover:bg-[#3A291C]"
               >
-                <Eye className="h-3.5 w-3.5 text-[#FB923C]" />
+                <Eye className="h-3.5 w-3.5 text-[#FB923C]" aria-hidden="true" />
                 <span>预览邻里卡 ({remainingTotal})</span>
               </button>
             )}
@@ -1085,25 +1106,30 @@ export default function App() {
         )}
       </div>
 
-      <SettingsDrawer
-        open={settingsOpen}
-        config={aiConfig}
-        onClose={() => setSettingsOpen(false)}
-        onSave={(next) => {
-          setAiConfig(next);
-          saveAiConfig(next);
-          showToast(
-            isAiConfigured(next)
-              ? '已保存 AI 接口配置，后续将启用双引擎'
-              : '已保存配置（当前为纯本地保本模式）'
-          );
-        }}
-        onClear={() => {
-          const reset = clearAiConfig();
-          setAiConfig(reset);
-          showToast('已恢复默认接口配置');
-        }}
-      />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <LazySettingsDrawer
+            open={settingsOpen}
+            config={aiConfig}
+            serverProxy={serverProxy}
+            onClose={() => setSettingsOpen(false)}
+            onSave={(next) => {
+              setAiConfig(next);
+              saveAiConfig(next);
+              showToast(
+                isAiConfigured(next)
+                  ? '已保存 AI 接口配置，后续将启用双引擎'
+                  : '已保存配置（当前为纯本地保本模式）'
+              );
+            }}
+            onClear={() => {
+              const reset = clearAiConfig();
+              setAiConfig(reset);
+              showToast('已恢复默认接口配置');
+            }}
+          />
+        </Suspense>
+      )}
 
       <CustomerPreviewModal
         open={previewOpen}

@@ -171,7 +171,9 @@ export function CustomerPreviewModal({
   const bookedCount = activeTier.bagCount - remaining;
   const soldOut = remaining <= 0;
   const bookedPercent =
-    activeTier.bagCount > 0 ? Math.round((bookedCount / activeTier.bagCount) * 100) : 0;
+    activeTier.bagCount > 0
+      ? Math.min(100, Math.round((bookedCount / activeTier.bagCount) * 100))
+      : 0;
 
   const activeVoucher =
     vouchers.find((v) => v.id === selectedVoucherId) || vouchers[0] || null;
@@ -212,14 +214,17 @@ export function CustomerPreviewModal({
       className={
         isSharedEntry
           ? 'w-full max-w-[430px] min-h-screen bg-[#FFFBF2] border-x border-[#E8D8C3] shadow-2xl flex flex-col'
-          : 'relative max-h-[92vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFBF2] border border-[#EFE2CE] shadow-2xl animate-fade-up'
+          : 'sheet-panel warm-scroll overscroll-contain relative max-h-[92vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFBF2] border border-[#EFE2CE] shadow-[var(--shadow-elevated)]'
       }
     >
       {/* Sticky Alipay Header */}
       <div className="sticky top-0 z-10 bg-[#1677FF] px-4 pt-3 pb-2.5 text-white">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-black text-[#1677FF]">
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-black text-[#1677FF]"
+            >
               支
             </span>
             <div className="min-w-0">
@@ -242,35 +247,43 @@ export function CustomerPreviewModal({
               type="button"
               onClick={onClose}
               aria-label="关闭弹窗"
-              className="rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-bold hover:bg-white/25 flex items-center gap-1 shrink-0"
+              className="btn-press rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-bold hover:bg-white/25 flex items-center gap-1 shrink-0"
             >
               <span>{verifiedList.length > 0 ? '看主屏实收' : '关闭'}</span>
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        {/* Role Switcher ONLY in Merchant Preview Mode (strictly hidden in #share= Customer View) */}
+        {/* Role Switcher ONLY in Merchant Preview Mode */}
         {!isSharedEntry && (
-          <div className="mt-2.5 grid grid-cols-2 gap-1 rounded-xl bg-black/15 p-1">
+          <div
+            role="tablist"
+            aria-label="切换顾客与店主视角"
+            className="mt-2.5 grid grid-cols-2 gap-1 rounded-xl bg-black/15 p-1"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={roleTab === 'customer'}
               onClick={() => setRoleTab('customer')}
-              className={`rounded-lg py-1.5 text-[11px] font-bold transition ${
+              className={`btn-press rounded-lg py-1.5 text-[11px] font-bold ${
                 roleTab === 'customer'
                   ? 'bg-white text-[#1677FF] shadow-xs'
-                  : 'text-white/85 hover:text-white'
+                  : 'text-white/90 hover:text-white'
               }`}
             >
               🛍️ 邻居抢鲜卡（C端）
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={roleTab === 'merchant'}
               onClick={() => setRoleTab('merchant')}
-              className={`rounded-lg py-1.5 text-[11px] font-bold transition ${
+              className={`btn-press rounded-lg py-1.5 text-[11px] font-bold tabular-nums ${
                 roleTab === 'merchant'
                   ? 'bg-white text-[#1677FF] shadow-xs'
-                  : 'text-white/85 hover:text-white'
+                  : 'text-white/90 hover:text-white'
               }`}
             >
               📱 店主碰一下核销（{vouchers.length}单）
@@ -280,12 +293,14 @@ export function CustomerPreviewModal({
       </div>
 
       {roleTab === 'customer' || isSharedEntry ? (
-        <div className="p-4 space-y-3.5 flex-1">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3.5 flex-1">
           {customerShelfPhotoUrl && (
             <div className="relative overflow-hidden rounded-2xl border border-[#EFE2CE]">
               <img
                 src={customerShelfPhotoUrl}
                 alt="门店晚间货架实拍"
+                width={400}
+                height={112}
                 className="h-28 w-full object-cover"
               />
               <div className="absolute bottom-1.5 left-2 rounded-full bg-[#291D14]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#FFFBF2]">
@@ -298,20 +313,20 @@ export function CustomerPreviewModal({
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white border border-[#EFE2CE] px-3 py-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF3E4] text-[#EA580C]">
-                <Store className="h-4 w-4" />
+                <Store className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <div className="text-[13px] font-extrabold text-[#291D14] truncate">
                   {plan.shopName}
                 </div>
-                <div className="text-[10.5px] text-[#7A6452] truncate">
+                <div className="text-[10.5px] text-[#755E4C] truncate">
                   {plan.pickupWindow}
                 </div>
               </div>
             </div>
             <div className="shrink-0 rounded-xl bg-[#FFF3E4] border border-[#EA580C]/30 px-2.5 py-1 text-right">
-              <div className="flex items-center justify-end gap-1 text-[9.5px] font-semibold text-[#EA580C]">
-                <Clock className="h-3 w-3" />
+              <div className="flex items-center justify-end gap-1 text-[9.5px] font-semibold text-[#C2410C]">
+                <Clock className="h-3 w-3" aria-hidden="true" />
                 <span>
                   {initialTimer.mode === 'live'
                     ? `距 ${plan.closingTime} 截单`
@@ -330,7 +345,7 @@ export function CustomerPreviewModal({
 
           {/* Tier switcher */}
           {plan.tiers.length > 1 && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="选择盲盒档位">
               {plan.tiers.map((tier) => {
                 const isSelected = tier.id === activeTier.id;
                 const tierRem = stockMap[tier.id] ?? tier.bagCount;
@@ -338,27 +353,28 @@ export function CustomerPreviewModal({
                   <button
                     key={tier.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedTierId(tier.id)}
-                    className={`rounded-2xl p-2.5 text-left border transition ${
+                    className={`btn-press rounded-2xl p-2.5 text-left border ${
                       isSelected
                         ? 'bg-[#291D14] border-[#291D14] text-[#FFFBF2]'
                         : 'bg-white border-[#EFE2CE] text-[#291D14]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[10.5px]">
-                      <span className={isSelected ? 'text-[#FDBA74]' : 'text-[#EA580C] font-bold'}>
+                      <span className={isSelected ? 'text-[#FDBA74] font-bold' : 'text-[#C2410C] font-bold'}>
                         {tier.badge}
                       </span>
-                      <span className={isSelected ? 'text-[#E7D7C1]' : 'text-[#8C735F]'}>
+                      <span className={`tabular-nums ${isSelected ? 'text-[#E7D7C1]' : 'text-[#755E4C]'}`}>
                         余 {tierRem} 袋
                       </span>
                     </div>
-                    <div className="mt-1 flex items-baseline gap-1.5">
+                    <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
                       <span className="text-base font-extrabold text-[#EA580C]">¥{tier.price}</span>
                       {tier.price < tier.originalPrice * 0.98 && (
                         <span
                           className={`text-[10.5px] line-through ${
-                            isSelected ? 'text-[#A8927E]' : 'text-[#9C8470]'
+                            isSelected ? 'text-[#C7B39F]' : 'text-[#755E4C]'
                           }`}
                         >
                           ¥{tier.originalPrice}
@@ -372,27 +388,27 @@ export function CustomerPreviewModal({
           )}
 
           {/* Customer blind box main card */}
-          <div className="rounded-3xl bg-white border border-[#EFE2CE] p-4 shadow-sm">
+          <div className="rounded-3xl bg-white border border-[#EFE2CE] p-4 shadow-[var(--shadow-card)]">
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
-                  <Sparkles className="h-3 w-3" />
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
                   {plan.freshnessPromise}
                 </div>
-                <h3 className="mt-1.5 text-[17px] font-extrabold text-[#291D14]">
+                <h3 className="mt-1.5 text-[17px] font-extrabold text-[#291D14] text-balance">
                   {activeTier.title}
                 </h3>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#7A6452]">
+                <div className="mt-0.5 text-[11px] font-semibold text-[#755E4C] tabular-nums">
                   {activeTier.itemsPerBagText} · 袋内价值 ¥{activeTier.minOrigInTier}~¥
                   {activeTier.maxOrigInTier}
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-[24px] font-extrabold leading-none text-[#EA580C] tabular-nums">
+                <div className="text-[24px] font-extrabold leading-none tracking-[-0.02em] text-[#EA580C] tabular-nums">
                   ¥{activeTier.price}
                 </div>
                 {!isPriceInverted && (
-                  <div className="mt-0.5 text-[11px] text-[#9C8470] line-through tabular-nums">
+                  <div className="mt-0.5 text-[11px] text-[#755E4C] line-through tabular-nums">
                     门店均价 ¥{activeTier.originalPrice}
                   </div>
                 )}
@@ -402,7 +418,7 @@ export function CustomerPreviewModal({
             <div className="mt-3 space-y-2">
               {activeTier.guaranteedItems.length > 0 && (
                 <div className="rounded-2xl bg-[#FFFBF2] border border-[#EFE2CE] p-2.5">
-                  <div className="text-[11px] font-bold text-[#EA580C] mb-1">
+                  <div className="text-[11px] font-bold text-[#C2410C] mb-1">
                     ✅ 本袋必含好物
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -421,7 +437,7 @@ export function CustomerPreviewModal({
 
               {activeTier.randomPool.length > 0 && (
                 <div className="rounded-2xl bg-[#F7ECD8]/55 border border-[#EFE2CE] p-2.5">
-                  <div className="text-[11px] font-bold text-[#6E5847] mb-1">
+                  <div className="text-[11px] font-bold text-[#6B5544] mb-1">
                     🎁{' '}
                     {activeTier.minExtraRandom > 0
                       ? activeTier.minExtraRandom === activeTier.maxExtraRandom
@@ -447,7 +463,7 @@ export function CustomerPreviewModal({
               {activeTier.foodSafetyTags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-md bg-[#FFFBF2] border border-[#EFE2CE] px-2 py-0.5 text-[10px] font-medium text-[#6E5847]"
+                  className="rounded-md bg-[#FFFBF2] border border-[#EFE2CE] px-2 py-0.5 text-[10px] font-medium text-[#6B5544]"
                 >
                   {tag}
                 </span>
@@ -455,7 +471,7 @@ export function CustomerPreviewModal({
             </div>
 
             <div className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#1D4ED8]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 芝麻信用免押先锁袋，超时自动释放 · 预计得蚂蚁森林能量 +{activeTier.antForestEnergyG}g
               </span>
@@ -470,14 +486,14 @@ export function CustomerPreviewModal({
                       ? `刚刚上架 · 0/${activeTier.bagCount} 袋已约`
                       : `已抢 ${bookedCount}/${activeTier.bagCount} 袋 · 仅剩 ${remaining} 袋`}
                 </span>
-                <span className="text-[#EA580C] font-bold tabular-nums">{bookedPercent}%</span>
+                <span className="text-[#C2410C] font-bold tabular-nums">{bookedPercent}%</span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3E6D3]">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3E6D3] relative">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
+                  className={`progress-fill absolute inset-0 rounded-full ${
                     soldOut ? 'bg-[#16A34A]' : 'bg-gradient-to-r from-[#EA580C] to-[#F59E0B]'
                   }`}
-                  style={{ width: `${bookedPercent}%` }}
+                  style={{ transform: `scaleX(${bookedPercent / 100})` }}
                 />
               </div>
             </div>
@@ -486,9 +502,9 @@ export function CustomerPreviewModal({
               <button
                 type="button"
                 onClick={() => onReserveBag(activeTier.id)}
-                className="mt-4 w-full flex items-center justify-center gap-2 rounded-2xl bg-[#EA580C] px-4 py-3 text-[13.5px] font-bold text-white shadow-md shadow-[#EA580C]/25 hover:bg-[#D94E08] active:scale-[0.98] transition"
+                className="btn-press mt-4 w-full flex items-center justify-center gap-2 rounded-2xl bg-[#EA580C] px-4 py-3 text-[13.5px] font-bold text-white shadow-md shadow-[#EA580C]/25 hover:bg-[#D94E08]"
               >
-                <Lock className="h-4 w-4" />
+                <Lock className="h-4 w-4" aria-hidden="true" />
                 <span>立即预约锁 1 袋（到店核销）</span>
               </button>
             ) : (
@@ -496,7 +512,7 @@ export function CustomerPreviewModal({
                 <button
                   type="button"
                   disabled
-                  className="flex-1 rounded-2xl bg-[#E7D7C1] px-4 py-3 text-xs font-bold text-[#7A6452]"
+                  className="flex-1 rounded-2xl bg-[#E7D7C1] px-4 py-3 text-xs font-bold text-[#6B5544]"
                 >
                   {isClosed
                     ? isSharedEntry
@@ -508,7 +524,7 @@ export function CustomerPreviewModal({
                   <button
                     type="button"
                     onClick={() => setCountdownSec(30 * 60)}
-                    className="inline-flex items-center gap-1 rounded-2xl bg-[#EA580C] px-3 py-3 text-xs font-bold text-white"
+                    className="btn-press inline-flex items-center gap-1 rounded-2xl bg-[#EA580C] px-3 py-3 text-xs font-bold text-white"
                   >
                     <span>延长 +30分</span>
                   </button>
@@ -516,9 +532,9 @@ export function CustomerPreviewModal({
                   <button
                     type="button"
                     onClick={onResetStock}
-                    className="inline-flex items-center gap-1 rounded-2xl border border-[#E6D5BE] bg-white px-3 py-3 text-xs font-semibold text-[#291D14] hover:bg-[#F7ECD8]"
+                    className="btn-press inline-flex items-center gap-1 rounded-2xl border border-[#E6D5BE] bg-white px-3 py-3 text-xs font-semibold text-[#291D14] hover:bg-[#F7ECD8]"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>重置库存</span>
                   </button>
                 )}
@@ -534,18 +550,18 @@ export function CustomerPreviewModal({
             >
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-dashed border-[#D3EBD9]">
                 <div className="flex items-center gap-1.5">
-                  <TicketCheck className="h-5 w-5 text-[#16A34A]" />
+                  <TicketCheck className="h-5 w-5 text-[#16A34A]" aria-hidden="true" />
                   <div>
                     <div className="text-[13.5px] font-extrabold text-[#291D14]">
                       我的锁单核销凭证
                     </div>
-                    <div className="text-[10.5px] text-[#16A34A] font-medium">
+                    <div className="text-[10.5px] text-[#15803D] font-medium">
                       {activeVoucher.pickupWindow}
                     </div>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-extrabold text-[#16A34A]">
-                  <Leaf className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-extrabold text-[#15803D] tabular-nums">
+                  <Leaf className="h-3 w-3" aria-hidden="true" />
                   森林能量 +{activeVoucher.antForestEnergyG}g
                 </span>
               </div>
@@ -556,17 +572,17 @@ export function CustomerPreviewModal({
                     payload={`晚八点盲盒|${activeVoucher.shopName}|${activeVoucher.pickupCode}|${activeVoucher.tierTitle}|¥${activeVoucher.price}`}
                     size={112}
                   />
-                  <div className="mt-1 text-[9.5px] text-[#8C735F]">真实可扫核销码</div>
+                  <div className="mt-1 text-[9.5px] text-[#755E4C]">真实可扫核销码</div>
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="inline-block rounded-lg bg-[#FFF3E4] border border-[#EA580C]/35 px-2 py-0.5 text-[11px] font-extrabold text-[#EA580C]">
+                  <div className="inline-block rounded-lg bg-[#FFF3E4] border border-[#EA580C]/35 px-2 py-0.5 text-[11px] font-extrabold text-[#C2410C]">
                     取货口令：{activeVoucher.pickupCode}
                   </div>
                   <div className="text-[13px] font-bold text-[#291D14] truncate">
                     {activeVoucher.tierTitle}
                   </div>
-                  <div className="text-[11px] text-[#7A6452]">
+                  <div className="text-[11px] text-[#755E4C] tabular-nums">
                     {activeVoucher.shopName} · ¥{activeVoucher.price}
                     {activeVoucher.originalPrice > activeVoucher.price && (
                       <span>
@@ -579,8 +595,8 @@ export function CustomerPreviewModal({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 text-[10.5px] text-[#16A34A] font-semibold">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <div className="flex items-center gap-1 text-[10.5px] text-[#15803D] font-semibold">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       {activeVoucher.verified
                         ? `已于 ${activeVoucher.verifiedAt} 到店核销收款`
@@ -596,7 +612,7 @@ export function CustomerPreviewModal({
                   <button
                     type="button"
                     onClick={() => onReleaseVoucher(activeVoucher.id)}
-                    className="rounded-xl border border-[#E6D5BE] bg-white px-3 py-2 text-[11px] font-semibold text-[#6E5847] hover:bg-[#FEF2F2] hover:text-[#DC2626] transition shrink-0"
+                    className="btn-press rounded-xl border border-[#E6D5BE] bg-white px-3 py-2 text-[11px] font-semibold text-[#6B5544] hover:bg-[#FEF2F2] hover:text-[#DC2626] shrink-0"
                   >
                     取消释放名额
                   </button>
@@ -606,16 +622,16 @@ export function CustomerPreviewModal({
                   <button
                     type="button"
                     onClick={() => setRoleTab('merchant')}
-                    className="flex-1 flex items-center justify-center gap-1 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] py-2 px-2.5 text-[11px] font-bold text-[#1D4ED8] hover:bg-[#DBEAFE] transition"
+                    className="btn-press flex-1 flex items-center justify-center gap-1 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] py-2 px-2.5 text-[11px] font-bold text-[#1D4ED8] hover:bg-[#DBEAFE]"
                   >
                     <span>店主「碰一下」核销台验码</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
               {vouchers.length > 1 && (
-                <div className="mt-2.5 pt-2 border-t border-[#F2EAE0] text-[11px] text-[#7A6452] flex flex-wrap items-center gap-1.5">
+                <div className="mt-2.5 pt-2 border-t border-[#F2EAE0] text-[11px] text-[#755E4C] flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-[#291D14]">切换凭证：</span>
                   {vouchers.map((v) => {
                     const isCurrent = v.id === activeVoucher.id;
@@ -624,7 +640,7 @@ export function CustomerPreviewModal({
                         key={v.id}
                         type="button"
                         onClick={() => setSelectedVoucherId(v.id)}
-                        className={`rounded-md px-2 py-0.5 text-[10.5px] font-bold border transition ${
+                        className={`btn-press rounded-md px-2 py-0.5 text-[10.5px] font-bold border ${
                           isCurrent
                             ? 'bg-[#291D14] border-[#291D14] text-white'
                             : v.verified
@@ -648,7 +664,7 @@ export function CustomerPreviewModal({
               <button
                 type="button"
                 onClick={onExitSharedMode}
-                className="text-[11px] text-[#8C735F] underline hover:text-[#291D14]"
+                className="btn-press text-[11px] text-[#755E4C] underline underline-offset-4 hover:text-[#291D14]"
               >
                 我是店主 · 退出邻里扫码页进入组品工作台
               </button>
@@ -657,16 +673,16 @@ export function CustomerPreviewModal({
         </div>
       ) : (
         /* B-End Merchant Touch-to-Verify Desk */
-        <div className="p-4 space-y-3.5">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3.5">
           <div className="rounded-3xl bg-[#291D14] p-4 text-[#FFFBF2] shadow-sm">
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-[11px] text-[#F5C69A]">今晚已核销实收</div>
-                <div className="text-[28px] font-extrabold text-[#4ADE80] tabular-nums leading-tight">
+                <div className="text-[28px] font-extrabold text-[#4ADE80] tabular-nums tracking-[-0.02em] leading-tight">
                   ¥{verifiedTotalRevenue}
                 </div>
               </div>
-              <div className="text-right text-xs">
+              <div className="text-right text-xs tabular-nums">
                 <div className="text-[#E7D7C1]">待核销 {vouchers.length - verifiedList.length} 袋</div>
                 <div className="text-[#4ADE80] font-bold">已核销 {verifiedList.length} 袋</div>
               </div>
@@ -676,15 +692,15 @@ export function CustomerPreviewModal({
               <button
                 type="button"
                 onClick={handleQuickNfcVerify}
-                className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl bg-[#1677FF] px-3 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#0958D9] active:scale-[0.99] transition"
+                className="btn-press mt-3 w-full flex items-center justify-center gap-2 rounded-2xl bg-[#1677FF] px-3 py-2.5 text-xs font-bold text-white shadow-md hover:bg-[#0958D9]"
               >
-                <Nfc className="h-4 w-4 animate-pulse" />
+                <Nfc className="h-4 w-4" aria-hidden="true" />
                 <span>模拟「支付宝碰一下」秒核销下一单</span>
               </button>
             )}
 
             {nfcFlashMsg && (
-              <div className="mt-2.5 rounded-xl bg-[#16A34A]/25 border border-[#4ADE80]/40 px-3 py-2 text-[11px] font-semibold text-[#BBF7D0]">
+              <div className="mt-2.5 rounded-xl bg-[#16A34A]/25 border border-[#4ADE80]/40 px-3 py-2 text-[11px] font-semibold text-[#BBF7D0] animate-fade-up">
                 {nfcFlashMsg}
               </div>
             )}
@@ -692,14 +708,14 @@ export function CustomerPreviewModal({
 
           {vouchers.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[#D8BE9E] bg-white p-6 text-center space-y-3">
-              <QrCode className="h-8 w-8 mx-auto text-[#EA580C]" />
+              <QrCode className="h-8 w-8 mx-auto text-[#EA580C]" aria-hidden="true" />
               <div className="text-xs text-[#5C4738]">
                 还没有邻居锁单。先切回「邻居抢鲜卡」点预约锁 1 袋，即可在此体验到店「碰一下」核销！
               </div>
               <button
                 type="button"
                 onClick={() => setRoleTab('customer')}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-bold text-white"
+                className="btn-press inline-flex items-center gap-1 rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-bold text-white"
               >
                 <span>去锁 1 袋体验</span>
               </button>
@@ -708,14 +724,18 @@ export function CustomerPreviewModal({
             <>
               <input
                 type="text"
+                name="pickupCodeFilter"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="按取货口令尾号或盲盒名称筛选"
                 value={codeFilter}
                 onChange={(e) => setCodeFilter(e.target.value)}
-                placeholder="输入取货口令尾号核销/筛选（如 01、02）"
-                className="w-full rounded-xl border border-[#E6D5BE] bg-white px-3 py-2 text-xs text-[#291D14] focus:border-[#1677FF] focus:outline-none"
+                placeholder="输入取货口令尾号筛选（如 01、02）…"
+                className="w-full rounded-xl border border-[#E6D5BE] bg-white px-3 py-2 text-xs text-[#291D14] placeholder:text-[#755E4C] focus:border-[#1677FF] focus-visible:ring-2 focus-visible:ring-[#1677FF]/30"
               />
 
               {filteredMerchantVouchers.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#E2CBB0] bg-white py-6 text-center text-xs text-[#8C735F]">
+                <div className="rounded-2xl border border-dashed border-[#E2CBB0] bg-white py-6 text-center text-xs text-[#755E4C]">
                   未找到匹配「{codeFilter}」的锁单凭证
                 </div>
               ) : (
@@ -723,7 +743,7 @@ export function CustomerPreviewModal({
                   {filteredMerchantVouchers.map((v) => (
                     <div
                       key={v.id}
-                      className={`rounded-2xl border p-3.5 transition ${
+                      className={`rounded-2xl border p-3.5 transition-colors duration-150 ${
                         v.verified
                           ? 'border-[#86EFAC] bg-[#F0FDF4]'
                           : 'border-[#EFE2CE] bg-white shadow-xs'
@@ -731,13 +751,13 @@ export function CustomerPreviewModal({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="inline-block rounded-md bg-[#FFF3E4] px-2 py-0.5 text-[11px] font-extrabold text-[#EA580C]">
+                          <span className="inline-block rounded-md bg-[#FFF3E4] px-2 py-0.5 text-[11px] font-extrabold text-[#C2410C]">
                             {v.pickupCode}
                           </span>
                           <div className="mt-1 text-[13px] font-bold text-[#291D14] truncate">
                             {v.tierTitle} · ¥{v.price}
                           </div>
-                          <div className="text-[10.5px] text-[#7A6452]">
+                          <div className="text-[10.5px] text-[#755E4C] tabular-nums">
                             锁单 {v.createdAt} · 森林能量 +{v.antForestEnergyG}g
                           </div>
                         </div>
@@ -753,9 +773,9 @@ export function CustomerPreviewModal({
                                 setNfcFlashMsg(null);
                                 onUnverifyVoucher(v.id);
                               }}
-                              className="inline-flex items-center gap-0.5 text-[10px] text-[#7A6452] hover:text-[#DC2626]"
+                              className="btn-press inline-flex items-center gap-0.5 text-[10px] text-[#755E4C] hover:text-[#DC2626]"
                             >
-                              <Undo2 className="h-3 w-3" />
+                              <Undo2 className="h-3 w-3" aria-hidden="true" />
                               <span>撤回误核销</span>
                             </button>
                           </div>
@@ -768,9 +788,9 @@ export function CustomerPreviewModal({
                                 `已核销 ${v.pickupCode} · 实收 ¥${v.price}，蚂蚁森林能量 +${v.antForestEnergyG}g 已计入社区低碳账单！`
                               );
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#1677FF] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#0958D9] active:scale-95 transition shrink-0"
+                            className="btn-press inline-flex items-center gap-1 rounded-xl bg-[#1677FF] px-3 py-2 text-[11.5px] font-bold text-white hover:bg-[#0958D9] shrink-0"
                           >
-                            <Nfc className="h-3.5 w-3.5" />
+                            <Nfc className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>碰一下核销</span>
                           </button>
                         )}
@@ -799,7 +819,7 @@ export function CustomerPreviewModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#291D14]/70 backdrop-blur-[2px] p-0 sm:p-4"
+      className="sheet-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#291D14]/70 backdrop-blur-[2px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="阿宝社区晚八点抢鲜卡与店主核销台"

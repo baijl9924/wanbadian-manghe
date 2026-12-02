@@ -6,14 +6,33 @@
   --bg-cream: #fffbf2;
   --bg-card: #ffffff;
   --text-roast: #291d14;
+  --text-muted-warm: #755e4c;
   --accent-caramel: #ea580c;
   --accent-meadow: #16a34a;
   --tint-kraft: #f7ecd8;
   --border-warm: #efe2ce;
+
+  /* Emil Kowalski custom easing & surface depth tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --shadow-card: 0 10px 28px -14px rgba(41, 29, 20, 0.16), 0 1px 2px rgba(41, 29, 20, 0.05);
+  --shadow-elevated: 0 18px 40px -16px rgba(41, 29, 20, 0.28), 0 2px 6px rgba(41, 29, 20, 0.08);
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+::selection {
+  background: rgba(234, 88, 12, 0.18);
+  color: #291d14;
 }
 
 body {
@@ -22,6 +41,83 @@ body {
   background-size: 18px 18px;
   color: var(--text-roast);
   margin: 0;
+}
+
+button,
+a,
+input,
+textarea {
+  touch-action: manipulation;
+}
+
+input,
+textarea {
+  caret-color: #ea580c;
+}
+
+:focus-visible {
+  outline: 2px solid #ea580c;
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Warm subtle scrollbar inside sheets & modals */
+.warm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(117, 94, 76, 0.35) transparent;
+}
+
+.warm-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.warm-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(117, 94, 76, 0.32);
+  border-radius: 9999px;
+}
+
+/* Tactile press feedback for all interactive buttons */
+.btn-press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Hover lift strictly gated to fine pointer devices (prevents sticky touch hover) */
+.card-hover-lift {
+  transition:
+    transform 180ms var(--ease-out),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-hover-lift:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+.card-hover-lift:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* GPU-only progress bar fill */
+.progress-fill {
+  transform-origin: left center;
+  transition: transform 280ms var(--ease-out);
+  will-change: transform;
 }
 
 /* Ticket tear-notch divider for blind box cards */
@@ -50,6 +146,65 @@ body {
   right: -26px;
 }
 
+/* Interruptible Toast entry */
+.toast-shell {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 320ms ease,
+    transform 360ms var(--ease-out);
+}
+
+@starting-style {
+  .toast-shell {
+    opacity: 0;
+    transform: translate(-50%, 100%);
+  }
+}
+
+/* Modal / Bottom Sheet entry (slide-up on mobile, centered scale-in on sm+) */
+.sheet-backdrop {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-out);
+}
+
+@starting-style {
+  .sheet-backdrop {
+    opacity: 0;
+  }
+}
+
+.sheet-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 360ms var(--ease-drawer);
+}
+
+@starting-style {
+  .sheet-panel {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (min-width: 640px) {
+  .sheet-panel {
+    transform-origin: center;
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 240ms var(--ease-out);
+  }
+
+  @starting-style {
+    .sheet-panel {
+      opacity: 0;
+      transform: translateY(0) scale(0.96);
+    }
+  }
+}
+
 /* Subtle warm lantern glow */
 @keyframes lanternPulse {
   0%,
@@ -68,7 +223,7 @@ body {
 @keyframes fadeUpIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -77,25 +232,76 @@ body {
 }
 
 .animate-fade-up {
-  animation: fadeUpIn 0.28s ease-out both;
+  animation: fadeUpIn 240ms var(--ease-out) both;
+}
+
+.stagger-item {
+  animation: fadeUpIn 240ms var(--ease-out) both;
+}
+
+.stagger-item:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.stagger-item:nth-child(3) {
+  animation-delay: 85ms;
 }
 
 @keyframes stampPop {
-  0% {
+  from {
     opacity: 0;
-    transform: scale(0.9) rotate(-2deg);
+    transform: scale(0.95);
   }
-  70% {
-    transform: scale(1.02) rotate(0.5deg);
-  }
-  100% {
+  to {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
   }
 }
 
 .animate-stamp {
-  animation: stampPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stampPop 260ms var(--ease-out) both;
+}
+
+@keyframes fadeSimple {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lantern-dot {
+    animation: none;
+  }
+
+  .animate-fade-up,
+  .stagger-item,
+  .animate-stamp {
+    animation-name: fadeSimple;
+    animation-duration: 180ms;
+    animation-delay: 0ms;
+  }
+
+  .btn-press,
+  .card-hover-lift,
+  .progress-fill,
+  .toast-shell,
+  .sheet-backdrop,
+  .sheet-panel {
+    transition-duration: 120ms;
+  }
+
+  @starting-style {
+    .toast-shell {
+      transform: translate(-50%, 0);
+    }
+
+    .sheet-panel {
+      transform: translateY(0) scale(1);
+    }
+  }
 }
 
 /* Hide numeric spinners on mobile inputs for cleaner editing */

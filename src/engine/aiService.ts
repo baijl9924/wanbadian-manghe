@@ -2,7 +2,18 @@ import { AiConfig, ClearancePlan, LeftoverItem } from '../types';
 
 const STORAGE_KEY = 'wbd_ai_config_v1';
 
+export interface ServerProxyInfo {
+  configured: boolean;
+  provider: string;
+  model: string;
+}
+
 export const AI_PROVIDER_PRESETS = [
+  {
+    label: 'OpenCode Go',
+    baseUrl: 'https://opencode.ai/inference/go/openai/v1',
+    model: 'minimax-m3.1-flash',
+  },
   {
     label: '通义千问 (百炼)',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
@@ -19,6 +30,42 @@ export const AI_PROVIDER_PRESETS = [
     model: 'gpt-4o-mini',
   },
 ];
+
+let cachedSessionId: string | null = null;
+
+function getClientSessionId(): string {
+  if (!cachedSessionId) {
+    const rand = Math.random().toString(36).slice(2, 10);
+    cachedSessionId = `ses_wbd_${Date.now().toString(36)}_${rand}`;
+  }
+  return cachedSessionId;
+}
+
+export async function detectServerAiProxy(): Promise<ServerProxyInfo | null> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch('./api/ai/status', {
+      method: 'GET',
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as Partial<ServerProxyInfo>;
+    if (data && data.configured === true && data.model) {
+      return {
+        configured: true,
+        provider: data.provider || 'Hosted AI Proxy',
+        model: data.model,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 export function getDefaultAiConfig(): AiConfig {
   const envBase = (import.meta.env.VITE_AI_BASE_URL as string | undefined) || '';
@@ -90,21 +137,37 @@ function extractJsonBlock(text: string): string {
 
 export async function recognizeShelfImage(
   imageDataUrl: string,
-  config: AiConfig
+  config: AiConfig,
+  useServerProxy = false
 ): Promise<LeftoverItem[]> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 18000);
+  const timer = window.setTimeout(() => controller.abort(), 25000);
+  const proxyActive = useServerProxy && !isAiConfigured(config);
+  const endpoint = proxyActive
+    ? './api/ai/chat/completions'
+    : normalizeEndpoint(config.baseUrl);
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (proxyActive) {
+    headers['x-opencode-session'] = getClientSessionId();
+  } else {
+    headers.Authorization = `Bearer ${config.apiKey.trim()}`;
+    if (config.baseUrl.includes('opencode.ai')) {
+      headers['x-opencode-session'] = getClientSessionId();
+    }
+  }
+  const modelName = proxyActive
+    ? 'minimax-m3.1-flash'
+    : config.model.trim() || 'qwen-vl-plus';
 
   try {
-    const response = await fetch(normalizeEndpoint(config.baseUrl), {
+    const response = await fetch(endpoint, {
       method: 'POST',
       signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.apiKey.trim()}`,
-      },
+      headers,
       body: JSON.stringify({
-        model: config.model.trim() || 'qwen-vl-plus',
+        model: modelName,
         temperature: 0.2,
         messages: [
           {
@@ -175,14 +238,33 @@ export async function recognizeShelfImage(
 export async function enhancePlanWithAI(
   localPlan: ClearancePlan,
   items: LeftoverItem[],
-  config: AiConfig
+  config: AiConfig,
+  useServerProxy = false
 ): Promise<{ plan: ClearancePlan; fallbackReason?: string }> {
-  if (!isAiConfigured(config) || localPlan.tiers.length === 0) {
+  if ((!useServerProxy && !isAiConfigured(config)) || localPlan.tiers.length === 0) {
     return { plan: localPlan };
   }
 
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 14000);
+  const timer = window.setTimeout(() => controller.abort(), 22000);
+  const proxyActive = useServerProxy && !isAiConfigured(config);
+  const endpoint = proxyActive
+    ? './api/ai/chat/completions'
+    : normalizeEndpoint(config.baseUrl);
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (proxyActive) {
+    headers['x-opencode-session'] = getClientSessionId();
+  } else {
+    headers.Authorization = `Bearer ${config.apiKey.trim()}`;
+    if (config.baseUrl.includes('opencode.ai')) {
+      headers['x-opencode-session'] = getClientSessionId();
+    }
+  }
+  const modelName = proxyActive
+    ? 'minimax-m3.1-flash'
+    : config.model.trim() || 'qwen-vl-plus';
 
   try {
     const promptPayload = {
@@ -213,15 +295,12 @@ export async function enhancePlanWithAI(
       })),
     };
 
-    const response = await fetch(normalizeEndpoint(config.baseUrl), {
+    const response = await fetch(endpoint, {
       method: 'POST',
       signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.apiKey.trim()}`,
-      },
+      headers,
       body: JSON.stringify({
-        model: config.model.trim() || 'qwen-vl-plus',
+        model: modelName,
         temperature: 0.5,
         messages: [
           {
