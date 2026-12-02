@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-cream: #fffbf2;
+  --bg-card: #ffffff;
+  --text-roast: #291d14;
+  --accent-caramel: #ea580c;
+  --accent-meadow: #16a34a;
+  --tint-kraft: #f7ecd8;
+  --border-warm: #efe2ce;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: #f4ebdd;
+  background-image: radial-gradient(rgba(234, 88, 12, 0.06) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: var(--text-roast);
+  margin: 0;
+}
+
+/* Ticket tear-notch divider for blind box cards */
+.ticket-divider {
+  position: relative;
+  border-top: 1.5px dashed #e2cdb2;
+}
+
+.ticket-divider::before,
+.ticket-divider::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: var(--notch-bg, #fffbf2);
+  border: 1px solid #efe2ce;
+}
+
+.ticket-divider::before {
+  left: -26px;
+}
+
+.ticket-divider::after {
+  right: -26px;
+}
+
+/* Subtle warm lantern glow */
+@keyframes lanternPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(234, 88, 12, 0);
+  }
+}
+
+.lantern-dot {
+  animation: lanternPulse 2.2s infinite;
+}
+
+@keyframes fadeUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUpIn 0.28s ease-out both;
+}
+
+@keyframes stampPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) rotate(-2deg);
+  }
+  70% {
+    transform: scale(1.02) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-stamp {
+  animation: stampPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hide numeric spinners on mobile inputs for cleaner editing */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
