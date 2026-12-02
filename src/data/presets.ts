@@ -1,0 +1,201 @@
+import { AgentConstraints, NlQuickPrompt, ShopPreset, StrategyMeta } from '../types';
+
+export const DEFAULT_CONSTRAINTS: AgentConstraints = {
+  prioritizePerishable: true,
+  maxLightBagPrice: null,
+  strictNoRepeat: true,
+};
+
+export const PICKUP_DEADLINES = ['21:00', '21:30', '21:45', '22:00'];
+
+export const NL_QUICK_PROMPTS: NlQuickPrompt[] = [
+  {
+    shortLabel: '🥐 烘焙·9点半保本防重',
+    fullText: '今晚剩4条吐司、6个牛角包、3瓶鲜奶快过期了，9点半前保本清完，同袋吐司别重复',
+  },
+  {
+    shortLabel: '🍉 果切·微利控价≤¥15',
+    fullText: '还剩5盒现切果盒、4串香蕉和3杯鲜榨橙汁，想稳赚微利且小袋15元以内',
+  },
+  {
+    shortLabel: '🦆 卤味·10点低价拉新',
+    fullText: '剩5份甜辣鸭脖、6份素鸡、3份手撕鸡，10点前低价拉新清完',
+  },
+];
+
+export const STRATEGIES: StrategyMeta[] = [
+  {
+    id: 'fast',
+    label: '保本速清',
+    shortDesc: '优先清完不压夜，约 4.2 折',
+    ruleTag: '单袋最差 ≥ 成本×1.2',
+  },
+  {
+    id: 'profit',
+    label: '稳赚微利',
+    shortDesc: '高保底配比，守住毛利红线',
+    ruleTag: '最差袋毛利 ≥ 35%',
+  },
+  {
+    id: 'traffic',
+    label: '爆款拉新',
+    shortDesc: '低门槛引流袋，约 3.8 折起',
+    ruleTag: '单袋最差 ≥ 成本×1.1',
+  },
+];
+
+export const SHOP_PRESETS: ShopPreset[] = [
+  {
+    id: 'bakery',
+    emoji: '🥐',
+    name: '手工烘焙面包房',
+    shortName: '烘焙面包房',
+    closingLabel: '晚 20:00 剩余',
+    startTime: '20:00',
+    closingTime: '21:30',
+    closingTimeText: '21:30 打烊',
+    pickupWindow: '今晚 20:00 - 21:30 到店自提',
+    freshnessPromise: '当日现烤余量 · 独立封袋 · 鲜奶冷链存放',
+    highlightNote: '吐司+牛角包+麻薯+鲜奶',
+    items: [
+      {
+        id: 'bk-1',
+        name: '全麦吐司',
+        unit: '条',
+        qty: 4,
+        originalPrice: 18,
+        costPrice: 6,
+        weightKg: 0.35,
+      },
+      {
+        id: 'bk-2',
+        name: '法式牛角包',
+        unit: '个',
+        qty: 6,
+        originalPrice: 12,
+        costPrice: 3.5,
+        weightKg: 0.12,
+      },
+      {
+        id: 'bk-3',
+        name: '红豆麻薯',
+        unit: '个',
+        qty: 5,
+        originalPrice: 10,
+        costPrice: 3,
+        weightKg: 0.1,
+      },
+      {
+        id: 'bk-4',
+        name: '当日鲜奶',
+        unit: '瓶',
+        qty: 3,
+        originalPrice: 15,
+        costPrice: 8,
+        weightKg: 0.25,
+      },
+    ],
+  },
+  {
+    id: 'fruit',
+    emoji: '🍉',
+    name: '小区鲜果切铺',
+    shortName: '鲜果切铺',
+    closingLabel: '晚 20:30 剩余',
+    startTime: '20:30',
+    closingTime: '22:00',
+    closingTimeText: '22:00 打烊',
+    pickupWindow: '今晚 20:30 - 22:00 到店自提',
+    freshnessPromise: '当日现切现榨 · 冰柜保鲜 · 建议当晚食用',
+    highlightNote: '果盒+草莓+香蕉+橙汁',
+    items: [
+      {
+        id: 'fr-1',
+        name: '现切什锦果盒',
+        unit: '盒',
+        qty: 6,
+        originalPrice: 22,
+        costPrice: 9,
+        weightKg: 0.35,
+      },
+      {
+        id: 'fr-2',
+        name: '熟透香蕉',
+        unit: '串',
+        qty: 5,
+        originalPrice: 12,
+        costPrice: 5,
+        weightKg: 0.45,
+      },
+      {
+        id: 'fr-3',
+        name: '奶油草莓',
+        unit: '盒',
+        qty: 4,
+        originalPrice: 28,
+        costPrice: 14,
+        weightKg: 0.25,
+      },
+      {
+        id: 'fr-4',
+        name: '鲜榨橙汁',
+        unit: '杯',
+        qty: 3,
+        originalPrice: 16,
+        costPrice: 5,
+        weightKg: 0.35,
+      },
+    ],
+  },
+  {
+    id: 'braised',
+    emoji: '🦆',
+    name: '街边卤味熟食店',
+    shortName: '卤味熟食店',
+    closingLabel: '晚 20:15 剩余',
+    startTime: '20:15',
+    closingTime: '21:45',
+    closingTimeText: '21:45 打烊',
+    pickupWindow: '今晚 20:15 - 21:45 到店自提',
+    freshnessPromise: '当日老卤现出 · 密封锁鲜盒装 · 冷藏可次日加热',
+    highlightNote: '鸭脖+素鸡+毛豆+手撕鸡',
+    items: [
+      {
+        id: 'br-1',
+        name: '甜辣鸭脖',
+        unit: '份',
+        qty: 5,
+        originalPrice: 24,
+        costPrice: 10,
+        weightKg: 0.22,
+      },
+      {
+        id: 'br-2',
+        name: '五香素鸡',
+        unit: '份',
+        qty: 6,
+        originalPrice: 10,
+        costPrice: 3,
+        weightKg: 0.2,
+      },
+      {
+        id: 'br-3',
+        name: '卤毛豆',
+        unit: '份',
+        qty: 7,
+        originalPrice: 12,
+        costPrice: 3.5,
+        weightKg: 0.22,
+      },
+      {
+        id: 'br-4',
+        name: '手撕鸡',
+        unit: '份',
+        qty: 3,
+        originalPrice: 32,
+        costPrice: 15,
+        weightKg: 0.35,
+      },
+    ],
+  },
+];
